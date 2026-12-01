@@ -37,6 +37,45 @@
             </details>
 
             <section id="view-nodes" class="view" hidden>
+                <form id="node-form" class="editor-form">
+                    <h2>Editar nodos</h2>
+
+                    <div class="editor-fields">
+                        <label>
+                            Nodo
+                            <select id="edit-node-id">
+                                <option value="">Agregar nodo nuevo</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Coordenada X
+                            <input id="edit-node-x"
+                                type="number" step="any" required>
+                        </label>
+
+                        <label>
+                            Coordenada Y
+                            <input id="edit-node-y"
+                                type="number" step="any" required>
+                        </label>
+
+                        <label class="check">
+                            <input id="edit-node-source" type="checkbox">
+                            Es fuente
+                        </label>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="submit">Guardar nodo</button>
+
+                        <button type="button" id="delete-node"
+                                class="danger" disabled>
+                            Eliminar nodo
+                        </button>
+                    </div>
+                </form>
+
                 <div class="table-container"><table>
                     <thead>
                         <tr>
@@ -52,6 +91,44 @@
             </section>
 
             <section id="view-edges" class="view" hidden>
+                <form id="edge-form" class="editor-form">
+                    <h2>Editar tuberías</h2>
+
+                    <div class="editor-fields">
+                        <label>
+                            Tubería
+                            <select id="edit-edge-id">
+                                <option value="">Agregar tubería nueva</option>
+                            </select>
+                        </label>
+
+                        <label>
+                            Nodo origen
+                            <select id="edit-edge-from" required></select>
+                        </label>
+
+                        <label>
+                            Nodo destino
+                            <select id="edit-edge-to" required></select>
+                        </label>
+
+                        <label>
+                            Capacidad
+                            <input id="edit-edge-capacity"
+                                type="number" min="0" step="any" required>
+                        </label>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="submit">Guardar tubería</button>
+
+                        <button type="button" id="delete-edge"
+                                class="danger" disabled>
+                            Eliminar tubería
+                        </button>
+                    </div>
+                </form>
+
                 <div class="table-container">
                     <table>
                         <thead>
@@ -137,6 +214,26 @@
 
             <section id="view-expansion" class="view" hidden>
                 <h2>Nuevas conexiones</h2>
+
+                <form id="office-form" class="editor-form">
+                    <h2>Ubicación de oficinas</h2>
+
+                    <div class="editor-fields">
+                        <label>
+                            Oficina actual
+                            <select id="edit-office"></select>
+                        </label>
+
+                        <label>
+                            Oficina propuesta
+                            <select id="edit-new-office"></select>
+                        </label>
+                    </div>
+
+                    <div class="editor-actions">
+                        <button type="submit">Guardar oficinas</button>
+                    </div>
+                </form>
 
                 <div class="table-container">
                     <table>
@@ -232,6 +329,15 @@
                     <option value="antes">Antes de la expansión</option>
                     <option value="despues">Después de la expansión</option>
                 </select>
+
+                <button id="reset-network" class="button">
+                    Restaurar instancia original
+                </button>
+
+                <p class="muted">
+                    Las modificaciones se aplican a la red base.
+                    La expansión se recalcula automáticamente.
+                </p>
             </section>
 
             <section >

@@ -10,6 +10,7 @@ import { rankOffices } from "./core/office.js";
 import { floyd } from "./core/floyd.js";
 import { generateReport, downloadFile } from "./core/report.js";
 import { exportNetwork } from "./visualization/export.js";
+import { initializeEditor } from "./core/editor.js";
 
 const state = {
     graph: null,
@@ -24,6 +25,9 @@ const state = {
     additions: [],
     officeComparisons: null,
     phase: "antes",
+    original: null,
+    baseWarnings: [],
+    modified: false,
 };
 
 const settings = {
@@ -115,7 +119,7 @@ function fillTable(body, rows) {
 
 function updatePage() {
     const graph = state.graph;
-    elements.fileName.textContent = state.fileName;
+    elements.fileName.textContent = state.fileName + (state.modified ? " (modificada)" : "");
     elements.nodeCount.textContent = graph.nodeCount;
     elements.edgeCount.textContent = graph.edgeCount;
     elements.sourceCount.textContent = graph.sourceCount;
@@ -238,8 +242,27 @@ function updateChart() {
     }
 }
 
-function loadGraph(text, fileName) {
-    const { graph, warnings } = parseGraph(text);
+function modifyNetwork(callback) {
+    if (!state.before) return;
+    clearError();
+    const graph = state.before.graph.clone();
+    callback(graph);
+    state.modified = true;
+    rebuildNetwork(graph, "antes");
+}
+
+function resetNetwork() {
+    if (!state.original) return;
+    clearError();
+    state.modified = false;
+    rebuildNetwork(state.original.clone(), "antes");
+}
+
+function rebuildNetwork(graph, phase = "antes") {
+    const warnings = [...state.baseWarnings];
+    if (graph.sourceCount === 0) warnings.push("La red no contiene fuentes.");
+    if (graph.office === null) warnings.push("La red no tiene oficina actual.");
+    if (graph.newOffice === null) warnings.push("La red no tiene oficina propuesta.");
 
     const before = analyzeGraph(graph);
 
@@ -248,19 +271,21 @@ function loadGraph(text, fileName) {
 
     try {
         const expanded = expandNetwork(graph);
+
         after = analyzeGraph(expanded.graph);
         additions = expanded.additions;
     } catch (error) {
         warnings.push(`Expansión: ${error.message}`);
     }
 
-    if (before.routeError) {
-        warnings.push(`Ruta original: ${before.routeError}`);
-    }
+    if (before.routeError) warnings.push(`Ruta original: ${before.routeError}`);
+    if (after?.routeError) warnings.push(`Ruta expandida: ${after.routeError}`);
 
-    if (after?.routeError) {
-        warnings.push(`Ruta expandida: ${after.routeError}`);
-    }
+    const unassigned = [...graph.nodes.values()]
+        .filter(node => node.sector === null)
+        .map(node => node.id);
+
+    if (unassigned.length > 0) warnings.push(`Nodos sin suministro: ${unassigned.join(", ")}`);
 
     state.before = before;
     state.after = after;
@@ -271,13 +296,25 @@ function loadGraph(text, fileName) {
         despues: after ? evaluateOffices(after) : null
     };
 
-    state.warnings = warnings;
-    state.fileName = fileName;
+    state.warnings = [...new Set(warnings)];
 
     elements.networkPhase.disabled = !after;
 
-    usePhase("antes");
+    usePhase(after ? phase : "antes");
+
     updateExportButtons();
+    editor.refresh();
+}
+
+function loadGraph(text, fileName) {
+    const { graph, warnings } = parseGraph(text);
+
+    state.original = graph.clone();
+    state.baseWarnings = warnings;
+    state.fileName = fileName;
+    state.modified = false;
+
+    rebuildNetwork(graph, "antes");
 }
 
 function analyzeGraph(graph) {
@@ -424,7 +461,8 @@ function updateExpansionPage() {
 }
 
 function instanceName() {
-    return state.fileName.replace(/\.txt$/i, "");
+    const name = state.fileName.replace(/\.txt$/i, "");
+    return state.modified ? `${name}_editada` : name;
 }
 
 function exportReport(phase) {
@@ -463,6 +501,13 @@ function updateExportButtons() {
         }
     }
 }
+
+const editor = initializeEditor({
+    getGraph: () => state.before?.graph,
+    onChange: modifyNetwork,
+    onReset: resetNetwork,
+    onError: showError
+});
 
 elements.fileInput.addEventListener("change", async event => {
     const file = event.target.files[0];

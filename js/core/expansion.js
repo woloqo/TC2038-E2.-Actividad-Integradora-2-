@@ -1,28 +1,10 @@
 import { Graph } from "./graph.js";
 
-function cloneGraph(original) {
-    const graph = new Graph();
-
-    for (const node of original.nodes.values()) {
-        graph.addNode(node);
-    }
-
-    for (const edge of original.edges.values()) {
-        graph.addEdge(edge);
-    }
-
-    graph.office = original.office;
-    graph.newOffice = original.newOffice;
-    graph.newNodes = original.newNodes.map(node => ({ ...node }));
-
-    return graph;
-}
-
 export function expandNetwork(original) {
-    const graph = cloneGraph(original);
+    const graph = original.clone();
     const additions = [];
 
-    let nextId = Math.max(0, ...graph.nodes.keys()) + 1;
+    let nextId = graph.nextNodeId;
 
     for (const candidate of graph.newNodes) {
         let closest = null;

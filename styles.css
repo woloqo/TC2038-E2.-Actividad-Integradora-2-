@@ -308,3 +308,81 @@ select:disabled {
     opacity: .45;
     cursor: not-allowed;
 }
+
+.editor-form {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid #ddd;
+}
+
+.editor-form h2 {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 15px;
+}
+
+.editor-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    align-items: end;
+}
+
+.editor-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: #666;
+}
+
+.editor-fields input:not([type="checkbox"]),
+.editor-fields select {
+    width: 100%;
+    min-width: 0;
+    padding: 8px;
+    margin: 0;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    background: white;
+    font: inherit;
+    color: #222;
+}
+
+.editor-fields .check {
+    flex-direction: row;
+    align-items: center;
+    min-height: 34px;
+    margin: 0;
+}
+
+.editor-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 15px;
+}
+
+.editor-actions button {
+    padding: 8px 14px;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    background: white;
+    color: #222;
+    font: inherit;
+    cursor: pointer;
+}
+
+.editor-actions button:hover:not(:disabled) {
+    background: #f5f5f5;
+}
+
+.editor-actions .danger {
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+
+.editor-actions button:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
