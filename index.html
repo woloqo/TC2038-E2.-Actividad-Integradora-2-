@@ -42,10 +42,20 @@
             </section>
 
             <section id="view-edges" class="view" hidden>
-                <div class="table-container"><table>
-                    <thead><tr><th>ID interno</th><th>Desde</th><th>Hasta</th><th>Capacidad</th></tr></thead>
-                    <tbody id="edges-table"></tbody>
-                </table></div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID interno</th>
+                                <th>Desde</th>
+                                <th>Hasta</th>
+                                <th>Capacidad</th>
+                                <th>Longitud</th>
+                            </tr>
+                        </thead>
+                        <tbody id="edges-table"></tbody>
+                    </table>
+                </div>
             </section>
 
             <section id="view-expansion" class="view" hidden>
@@ -88,6 +98,7 @@
                 <h2>Visualización</h2>
                 <label class="check"><input id="show-node-ids" type="checkbox" checked> IDs de nodos</label>
                 <label class="check"><input id="show-capacities" type="checkbox"> Capacidades de tuberías</label>
+                <label class="check"><input id="show-lengths" type="checkbox"> Longitudes de tuberías</label>
             </section>
 
             <section >

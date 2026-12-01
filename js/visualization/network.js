@@ -84,13 +84,13 @@ function networkPlugin(graph, settings) {
 
                     ctx.stroke();
 
-                    if (settings.showCapacities) {
-                        const label = String(edge.capacity);
-                        const width = ctx.measureText(label).width + 8;
-                        ctx.fillStyle = "rgba(255,255,255,.92)";
-                        ctx.fillRect(labelX - width / 2, labelY - 8, width, 16);
-                        ctx.fillStyle = "#475569";
-                        ctx.fillText(label, labelX, labelY);
+                    if (settings.showCapacities || settings.showLengths) {
+                        const labels = [];
+
+                        if (settings.showCapacities) labels.push(`C: ${edge.capacity}`);
+                        if (settings.showLengths) labels.push(`L: ${edge.length.toFixed(2)}`);
+
+                        const label = labels.join(" | ");
                     }
                 }
             }

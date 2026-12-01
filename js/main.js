@@ -1,8 +1,13 @@
 import { parseGraph } from "./core/parser.js";
 import { renderNetwork } from "./visualization/network.js";
+import { calculateLengths } from "./core/length.js";
 
 const state = { graph: null, chart: null, fileName: "", warnings: [] };
-const settings = { showNodeIds: true, showCapacities: false };
+const settings = {
+    showNodeIds: true,
+    showCapacities: false,
+    showLengths: false
+};
 
 const elements = {
     fileInput: document.getElementById("file-input"),
@@ -24,7 +29,8 @@ const elements = {
     error: document.getElementById("error-box"),
     warningsPanel: document.getElementById("warnings-panel"),
     warningsTitle: document.getElementById("warnings-title"),
-    warningsList: document.getElementById("warnings-list")
+    warningsList: document.getElementById("warnings-list"),
+    showLengths: document.getElementById("show-lengths")
 };
 
 let loadVersion = 0;
@@ -70,7 +76,13 @@ function updatePage() {
         .map(node => [node.id, node.x, node.y, node.isSource ? "Sí" : "No"]));
 
     fillTable(elements.edgesTable, [...graph.edges.values()]
-        .map(edge => [edge.id, edge.from, edge.to, edge.capacity]));
+        .map(edge => [
+            edge.id,
+            edge.from,
+            edge.to,
+            edge.capacity,
+            edge.length.toFixed(2)
+        ]));
 
     fillTable(elements.newNodesTable, graph.newNodes
         .map(node => [node.x, node.y, node.capacity]));
@@ -108,6 +120,7 @@ function updateChart() {
 
 function loadGraph(text, fileName) {
     const { graph, warnings } = parseGraph(text);
+    calculateLengths(graph);
     state.graph = graph;
     state.warnings = warnings;
     state.fileName = fileName;
@@ -157,6 +170,11 @@ elements.showNodeIds.addEventListener("change", event => {
 
 elements.showCapacities.addEventListener("change", event => {
     settings.showCapacities = event.target.checked;
+    state.chart?.update("none");
+});
+
+elements.showLengths.addEventListener("change", event => {
+    settings.showLengths = event.target.checked;
     state.chart?.update("none");
 });
 
