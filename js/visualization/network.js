@@ -103,14 +103,18 @@ function networkPlugin(graph, settings) {
                         }
                     }
 
+                    const utilization = edge.capacity > 0 ? Math.abs(edge.flow) / edge.capacity : 0;
+                    ctx.lineWidth = settings.showUtilization && !edge.closed ? 1.7 + 10 * utilization : 1.7;
+
                     ctx.stroke();
                     ctx.setLineDash([]);
 
-                    if (settings.showCapacities || settings.showLengths) {
+                    if (settings.showCapacities || settings.showLengths || settings.showFlows) {
                         const labels = [];
 
                         if (settings.showCapacities) labels.push(`C: ${edge.capacity}`);
                         if (settings.showLengths) labels.push(`L: ${edge.length.toFixed(2)}`);
+                        if (settings.showFlows) labels.push(`F: ${Math.abs(edge.flow).toFixed(2)}/${edge.capacity}`);
 
                         const label = labels.join(" | ");
                         const width = ctx.measureText(label).width + 8;

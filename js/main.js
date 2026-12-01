@@ -3,6 +3,7 @@ import { renderNetwork } from "./visualization/network.js";
 import { calculateLengths } from "./core/length.js";
 import { sectorize } from "./core/sector.js";
 import { findFarthestNodes } from "./core/farthest.js";
+import { calculateFlows } from "./core/flow.js";
 
 const state = {
     graph: null,
@@ -18,7 +19,9 @@ const settings = {
     showCapacities: false,
     showLengths: false,
     showSectors: false,
-    showFarthest: false
+    showFarthest: false,
+    showFlows: false,
+    showUtilization: false,
 };
 
 const elements = {
@@ -49,6 +52,8 @@ const elements = {
     closedCount: document.getElementById("closed-count"),
     showSectors: document.getElementById("show-sectors"),
     showFarthest: document.getElementById("show-farthest"),
+    showFlows: document.getElementById("show-flows"),
+    showUtilization: document.getElementById("show-utilization"),    
 };
 
 let loadVersion = 0;
@@ -106,7 +111,11 @@ function updatePage() {
             edge.to,
             edge.capacity,
             edge.length.toFixed(2),
-            edge.closed ? "Cerrada" : "Abierta"
+            edge.closed ? "Cerrada" : "Abierta",
+            `${Math.abs(edge.flow).toFixed(2)} de ${edge.capacity}`,
+            edge.capacity > 0
+                ? `${(Math.abs(edge.flow) / edge.capacity * 100).toFixed(2)}%`
+                : "—"
         ]));
 
     fillTable(elements.newNodesTable, graph.newNodes
@@ -131,7 +140,8 @@ function updatePage() {
             sector.nodes.length,
             sector.nodes.join(", "),
             sector.farthestNode,
-            sector.maxDistance.toFixed(2)
+            sector.maxDistance.toFixed(2),
+            sector.maxFlow.toFixed(2)
         ]));
 
     fillTable(elements.closedEdgesTable, state.closedEdges
@@ -172,6 +182,7 @@ function loadGraph(text, fileName) {
     calculateLengths(graph);
     const { sectors, closedEdges } = sectorize(graph);
     findFarthestNodes(graph, sectors);
+    calculateFlows(graph, sectors);
     state.graph = graph;
     state.warnings = warnings;
     state.fileName = fileName;
@@ -241,6 +252,11 @@ elements.showFarthest.addEventListener("change", event => {
     settings.showFarthest = event.target.checked;
 
     if (state.graph) updateChart();
+});
+
+elements.showUtilization.addEventListener("change", event => {
+    settings.showUtilization = event.target.checked;
+    state.chart?.update("none");
 });
 
 const tabs = document.querySelectorAll(".tabs button");
