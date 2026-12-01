@@ -6,7 +6,16 @@ const colors = {
     pipe: "#94a3b8"
 };
 
-function nodeColor(node, graph) {
+function sectorColor(id) {
+    if (id === null) return "#999";
+
+    const hue = ((id * 137.508) % 360 + 360) % 360;
+
+    return `hsl(${hue}, 70%, 45%)`;
+}
+
+function nodeColor(node, graph, settings) {
+    if (settings.showSectors) return sectorColor(node.sector);
     if (node.isSource) return colors.source;
     if (node.id === graph.office) return colors.office;
     if (node.id === graph.newOffice) return colors.newOffice;
@@ -82,7 +91,20 @@ function networkPlugin(graph, settings) {
                         labelY = (y1 + 2 * cy + y2) / 4;
                     }
 
+                    ctx.strokeStyle = colors.pipe;
+                    ctx.setLineDash([]);
+
+                    if (settings.showSectors) {
+                        if (edge.closed) {
+                            ctx.strokeStyle = "#dc2626";
+                            ctx.setLineDash([5, 5]);
+                        } else {
+                            ctx.strokeStyle = sectorColor(a.sector);
+                        }
+                    }
+
                     ctx.stroke();
+                    ctx.setLineDash([]);
 
                     if (settings.showCapacities || settings.showLengths) {
                         const labels = [];
@@ -91,6 +113,13 @@ function networkPlugin(graph, settings) {
                         if (settings.showLengths) labels.push(`L: ${edge.length.toFixed(2)}`);
 
                         const label = labels.join(" | ");
+                        const width = ctx.measureText(label).width + 8;
+
+                        ctx.fillStyle = "white";
+                        ctx.fillRect(labelX - width / 2, labelY - 8, width, 16);
+
+                        ctx.fillStyle = "#475569";
+                        ctx.fillText(label, labelX, labelY);
                     }
                 }
             }
@@ -132,7 +161,7 @@ export function renderNetwork(canvas, graph, settings) {
             datasets: [{
                 label: "Nodos",
                 data: nodes,
-                pointBackgroundColor: nodes.map(node => nodeColor(node, graph)),
+                pointBackgroundColor: nodes.map(node => nodeColor(node, graph, settings)),
                 pointStyle: nodes.map(node => nodeShape(node, graph)),
                 pointRadius: nodes.map(node =>
                     node.isSource || node.id === graph.office || node.id === graph.newOffice ? 8 : 5

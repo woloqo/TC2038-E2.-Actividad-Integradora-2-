@@ -1,12 +1,22 @@
 import { parseGraph } from "./core/parser.js";
 import { renderNetwork } from "./visualization/network.js";
 import { calculateLengths } from "./core/length.js";
+import { sectorize } from "./core/sector.js";
 
-const state = { graph: null, chart: null, fileName: "", warnings: [] };
+const state = {
+    graph: null,
+    chart: null,
+    fileName: "",
+    warnings: [],
+    sectors: new Map(),
+    closedEdges: []
+};
+
 const settings = {
     showNodeIds: true,
     showCapacities: false,
-    showLengths: false
+    showLengths: false,
+    showSectors: false
 };
 
 const elements = {
@@ -30,7 +40,12 @@ const elements = {
     warningsPanel: document.getElementById("warnings-panel"),
     warningsTitle: document.getElementById("warnings-title"),
     warningsList: document.getElementById("warnings-list"),
-    showLengths: document.getElementById("show-lengths")
+    showLengths: document.getElementById("show-lengths"),
+    sectorsTable: document.getElementById("sectors-table"),
+    closedEdgesTable: document.getElementById("closed-edges-table"),
+    sectorCount: document.getElementById("sector-count"),
+    closedCount: document.getElementById("closed-count"),
+    showSectors: document.getElementById("show-sectors")
 };
 
 let loadVersion = 0;
@@ -73,7 +88,13 @@ function updatePage() {
 
     fillTable(elements.nodesTable, [...graph.nodes.values()]
         .sort((a, b) => a.id - b.id)
-        .map(node => [node.id, node.x, node.y, node.isSource ? "Sí" : "No"]));
+        .map(node => [
+            node.id,
+            node.x,
+            node.y,
+            node.isSource ? "Sí" : "No",
+            node.sector ?? "Sin sector"
+        ]));
 
     fillTable(elements.edgesTable, [...graph.edges.values()]
         .map(edge => [
@@ -81,7 +102,8 @@ function updatePage() {
             edge.from,
             edge.to,
             edge.capacity,
-            edge.length.toFixed(2)
+            edge.length.toFixed(2),
+            edge.closed ? "Cerrada" : "Abierta"
         ]));
 
     fillTable(elements.newNodesTable, graph.newNodes
@@ -96,6 +118,28 @@ function updatePage() {
         li.textContent = warning;
         elements.warningsList.appendChild(li);
     }
+
+    elements.sectorCount.textContent = state.sectors.size;
+    elements.closedCount.textContent = state.closedEdges.length;
+
+    fillTable(elements.sectorsTable, [...state.sectors.values()]
+        .map(sector => [
+            sector.source,
+            sector.nodes.length,
+            sector.nodes.join(", ")
+        ]));
+
+    fillTable(elements.closedEdgesTable, state.closedEdges
+        .map(id => {
+            const edge = graph.getEdge(id);
+
+            return [
+                edge.id,
+                edge.from,
+                edge.to,
+                edge.length.toFixed(2)
+            ];
+        }));
 }
 
 function updateChart() {
@@ -121,9 +165,12 @@ function updateChart() {
 function loadGraph(text, fileName) {
     const { graph, warnings } = parseGraph(text);
     calculateLengths(graph);
+    const { sectors, closedEdges } = sectorize(graph);
     state.graph = graph;
     state.warnings = warnings;
     state.fileName = fileName;
+    state.sectors = sectors;
+    state.closedEdges = closedEdges;
     updatePage();
     updateChart();
 }
@@ -176,6 +223,12 @@ elements.showCapacities.addEventListener("change", event => {
 elements.showLengths.addEventListener("change", event => {
     settings.showLengths = event.target.checked;
     state.chart?.update("none");
+});
+
+elements.showSectors.addEventListener("change", event => {
+    settings.showSectors = event.target.checked;
+
+    if (state.graph) updateChart();
 });
 
 const tabs = document.querySelectorAll(".tabs button");
