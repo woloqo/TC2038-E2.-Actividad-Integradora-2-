@@ -1,0 +1,175 @@
+import { parseGraph } from "./core/parser.js";
+import { renderNetwork } from "./visualization/network.js";
+
+const state = { graph: null, chart: null, fileName: "", warnings: [] };
+const settings = { showNodeIds: true, showCapacities: false };
+
+const elements = {
+    fileInput: document.getElementById("file-input"),
+    instanceSelect: document.getElementById("instance-select"),
+    fileName: document.getElementById("file-name"),
+    nodeCount: document.getElementById("node-count"),
+    edgeCount: document.getElementById("edge-count"),
+    sourceCount: document.getElementById("source-count"),
+    office: document.getElementById("office-value"),
+    newOffice: document.getElementById("new-office-value"),
+    newNodes: document.getElementById("new-nodes-value"),
+    canvas: document.getElementById("network-chart"),
+    emptyState: document.getElementById("empty-state"),
+    showNodeIds: document.getElementById("show-node-ids"),
+    showCapacities: document.getElementById("show-capacities"),
+    nodesTable: document.getElementById("nodes-table"),
+    edgesTable: document.getElementById("edges-table"),
+    newNodesTable: document.getElementById("new-nodes-table"),
+    error: document.getElementById("error-box"),
+    warningsPanel: document.getElementById("warnings-panel"),
+    warningsTitle: document.getElementById("warnings-title"),
+    warningsList: document.getElementById("warnings-list")
+};
+
+let loadVersion = 0;
+
+function showError(error) {
+    elements.error.textContent = error;
+    elements.error.hidden = false;
+}
+
+function clearError() {
+    elements.error.hidden = true;
+    elements.error.textContent = "";
+}
+
+function fillTable(body, rows) {
+    const fragment = document.createDocumentFragment();
+
+    for (const row of rows) {
+        const tr = document.createElement("tr");
+        for (const value of row) {
+            const td = document.createElement("td");
+            td.textContent = String(value);
+            tr.appendChild(td);
+        }
+        fragment.appendChild(tr);
+    }
+
+    body.replaceChildren(fragment);
+}
+
+function updatePage() {
+    const graph = state.graph;
+    elements.fileName.textContent = state.fileName;
+    elements.nodeCount.textContent = graph.nodeCount;
+    elements.edgeCount.textContent = graph.edgeCount;
+    elements.sourceCount.textContent = graph.sourceCount;
+    elements.office.textContent = graph.office ?? "—";
+    elements.newOffice.textContent = graph.newOffice ?? "—";
+    elements.newNodes.textContent = graph.newNodes.length;
+
+    fillTable(elements.nodesTable, [...graph.nodes.values()]
+        .sort((a, b) => a.id - b.id)
+        .map(node => [node.id, node.x, node.y, node.isSource ? "Sí" : "No"]));
+
+    fillTable(elements.edgesTable, [...graph.edges.values()]
+        .map(edge => [edge.id, edge.from, edge.to, edge.capacity]));
+
+    fillTable(elements.newNodesTable, graph.newNodes
+        .map(node => [node.x, node.y, node.capacity]));
+
+    elements.warningsPanel.hidden = state.warnings.length === 0;
+    elements.warningsTitle.textContent = `Advertencias (${state.warnings.length})`;
+    elements.warningsList.replaceChildren();
+
+    for (const warning of state.warnings) {
+        const li = document.createElement("li");
+        li.textContent = warning;
+        elements.warningsList.appendChild(li);
+    }
+}
+
+function updateChart() {
+    if (document.getElementById("view-graph").hidden) {
+        state.chart?.destroy();
+        state.chart = null;
+        return;
+    }
+    state.chart?.destroy();
+    state.chart = null;
+    elements.emptyState.hidden = true;
+    elements.canvas.hidden = false;
+
+    try {
+        state.chart = renderNetwork(elements.canvas, state.graph, settings);
+    } catch (error) {
+        elements.canvas.hidden = true;
+        elements.emptyState.hidden = false;
+        showError(error.message);
+    }
+}
+
+function loadGraph(text, fileName) {
+    const { graph, warnings } = parseGraph(text);
+    state.graph = graph;
+    state.warnings = warnings;
+    state.fileName = fileName;
+    updatePage();
+    updateChart();
+}
+
+elements.fileInput.addEventListener("change", async event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const version = ++loadVersion;
+    clearError();
+
+    try {
+        const text = await file.text();
+        if (version !== loadVersion) return;
+        loadGraph(text, file.name);
+        elements.instanceSelect.value = "";
+    } catch (error) {
+        if (version === loadVersion) showError(`Error al abrir el TXT: ${error.message}`);
+    } finally {
+        elements.fileInput.value = "";
+    }
+});
+
+elements.instanceSelect.addEventListener("change", async event => {
+    const instance = event.target.value;
+    const version = ++loadVersion;
+    clearError();
+    if (!instance) return;
+
+    try {
+        const response = await fetch(`instancias/${instance}.txt`);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const text = await response.text();
+        if (version !== loadVersion) return;
+        loadGraph(text, `${instance}.txt`);
+    } catch (error) {
+        if (version === loadVersion) showError(`Error al cargar ${instance}: ${error.message}`);
+    }
+});
+
+elements.showNodeIds.addEventListener("change", event => {
+    settings.showNodeIds = event.target.checked;
+    state.chart?.update("none");
+});
+
+elements.showCapacities.addEventListener("change", event => {
+    settings.showCapacities = event.target.checked;
+    state.chart?.update("none");
+});
+
+const tabs = document.querySelectorAll(".tabs button");
+
+for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+        for (const button of tabs) {
+            const active = button === tab;
+            button.setAttribute("aria-pressed", String(active));
+            document.getElementById(`view-${button.dataset.view}`).hidden = !active;
+        }
+
+        if (tab.dataset.view === "graph" && state.graph) updateChart();
+    });
+}

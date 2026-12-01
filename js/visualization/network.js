@@ -1,0 +1,186 @@
+const colors = {
+    node: "#2563eb",
+    source: "#16a34a",
+    office: "#ea580c",
+    newOffice: "#9333ea",
+    pipe: "#94a3b8"
+};
+
+function nodeColor(node, graph) {
+    if (node.isSource) return colors.source;
+    if (node.id === graph.office) return colors.office;
+    if (node.id === graph.newOffice) return colors.newOffice;
+    return colors.node;
+}
+
+function nodeShape(node, graph) {
+    if (node.id === graph.office) return "rectRounded";
+    if (node.id === graph.newOffice) return "rectRot";
+    return "circle";
+}
+
+function parallelEdges(graph) {
+    const groups = new Map();
+
+    for (const edge of graph.edges.values()) {
+        const a = Math.min(edge.from, edge.to);
+        const b = Math.max(edge.from, edge.to);
+        const key = `${a}:${b}`;
+
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(edge);
+    }
+
+    return [...groups.values()];
+}
+
+function networkPlugin(graph, settings) {
+    const groups = parallelEdges(graph);
+
+    return {
+        id: "pipes",
+        beforeDatasetsDraw(chart) {
+            const { ctx, scales, chartArea } = chart;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
+            ctx.clip();
+            ctx.strokeStyle = colors.pipe;
+            ctx.lineWidth = 1.7;
+            ctx.font = "10px system-ui";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+
+            for (const group of groups) {
+                const a = graph.getNode(group[0].from);
+                const b = graph.getNode(group[0].to);
+                const x1 = scales.x.getPixelForValue(a.x);
+                const y1 = scales.y.getPixelForValue(a.y);
+                const x2 = scales.x.getPixelForValue(b.x);
+                const y2 = scales.y.getPixelForValue(b.y);
+                const dx = x2 - x1;
+                const dy = y2 - y1;
+                const distance = Math.hypot(dx, dy);
+
+                for (let i = 0; i < group.length; i++) {
+                    const edge = group[i];
+                    const offset = (i - (group.length - 1) / 2) * 22;
+                    let labelX, labelY;
+                    ctx.beginPath();
+
+                    if (distance === 0) {
+                        const radius = 13 + i * 7;
+                        ctx.arc(x1, y1 - radius, radius, 0, Math.PI * 2);
+                        labelX = x1;
+                        labelY = y1 - 2 * radius;
+                    } else {
+                        const cx = (x1 + x2) / 2 - dy / distance * offset;
+                        const cy = (y1 + y2) / 2 + dx / distance * offset;
+                        ctx.moveTo(x1, y1);
+                        ctx.quadraticCurveTo(cx, cy, x2, y2);
+                        labelX = (x1 + 2 * cx + x2) / 4;
+                        labelY = (y1 + 2 * cy + y2) / 4;
+                    }
+
+                    ctx.stroke();
+
+                    if (settings.showCapacities) {
+                        const label = String(edge.capacity);
+                        const width = ctx.measureText(label).width + 8;
+                        ctx.fillStyle = "rgba(255,255,255,.92)";
+                        ctx.fillRect(labelX - width / 2, labelY - 8, width, 16);
+                        ctx.fillStyle = "#475569";
+                        ctx.fillText(label, labelX, labelY);
+                    }
+                }
+            }
+
+            ctx.restore();
+        },
+        afterDatasetsDraw(chart) {
+            if (!settings.showNodeIds) return;
+
+            const { ctx } = chart;
+            const elements = chart.getDatasetMeta(0).data;
+            const nodes = chart.data.datasets[0].data;
+            ctx.save();
+            ctx.fillStyle = "#334155";
+            ctx.font = "11px system-ui";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "bottom";
+
+            elements.forEach((point, index) => {
+                if (point.skip) return;
+                ctx.fillText(String(nodes[index].id), point.x + 8, point.y - 6);
+            });
+
+            ctx.restore();
+        }
+    };
+}
+
+export function renderNetwork(canvas, graph, settings) {
+    if (typeof Chart === "undefined") {
+        throw new Error("Chart.js no está disponible. Comprueba tu conexión a internet.");
+    }
+
+    const nodes = [...graph.nodes.values()];
+
+    return new Chart(canvas, {
+        type: "scatter",
+        data: {
+            datasets: [{
+                label: "Nodos",
+                data: nodes,
+                pointBackgroundColor: nodes.map(node => nodeColor(node, graph)),
+                pointStyle: nodes.map(node => nodeShape(node, graph)),
+                pointRadius: nodes.map(node =>
+                    node.isSource || node.id === graph.office || node.id === graph.newOffice ? 8 : 5
+                ),
+                pointHoverRadius: 10,
+                pointBorderColor: "#fff",
+                pointBorderWidth: 1.4
+            }]
+        },
+        plugins: [networkPlugin(graph, settings)],
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            layout: { padding: 18 },
+            scales: {
+                x: {
+                    type: "linear",
+                    grace: "5%",
+                    title: { display: true, text: "Coordenada X" },
+                    grid: { color: "#f1f5f9" }
+                },
+                y: {
+                    type: "linear",
+                    grace: "5%",
+                    title: { display: true, text: "Coordenada Y" },
+                    grid: { color: "#f1f5f9" }
+                }
+            },
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        title(items) { return `Nodo ${items[0].raw.id}`; },
+                        label(context) {
+                            const node = context.raw;
+                            const lines = [
+                                `X: ${node.x}`,
+                                `Y: ${node.y}`,
+                                `Fuente: ${node.isSource ? "Sí" : "No"}`
+                            ];
+                            if (node.id === graph.office) lines.push("Oficina actual");
+                            if (node.id === graph.newOffice) lines.push("Oficina propuesta");
+                            return lines;
+                        }
+                    }
+                }
+            }
+        }
+    });
+}

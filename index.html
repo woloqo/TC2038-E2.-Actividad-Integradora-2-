@@ -1,11 +1,109 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TC2038 E2</title>
+    <title>WaterNetworks | Redes de distribución</title>
+    <link rel="stylesheet" href="styles.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 </head>
 <body>
-    Agua type shit.
+    <header class="header"><h1>WaterNetworks</h1></header>
+    <main class="layout">
+        <div class="content">
+            <nav class="tabs" aria-label="Vistas de la red">
+                <button data-view="graph" aria-pressed="true">Gráfico</button>
+                <button data-view="nodes" aria-pressed="false">Nodos</button>
+                <button data-view="edges" aria-pressed="false">Tuberías</button>
+                <button data-view="expansion" aria-pressed="false">Expansión</button>
+            </nav>
+            <p id="error-box" class="error-box" role="alert" hidden></p>
+
+            <section id="view-graph" class="view">
+                <div class="chart-container">
+                    <div id="empty-state" class="empty-state">
+                        <strong>Selecciona una instancia</strong>
+                        <span>Puedes cargar FOS, HAN, NYT, PES o un archivo TXT propio.</span>
+                    </div>
+                    <canvas id="network-chart" aria-label="Grafo de la red de distribución" hidden></canvas>
+                </div>
+            </section>
+
+            <details id="warnings-panel" class="warnings" hidden>
+                <summary id="warnings-title">Advertencias</summary>
+                <ul id="warnings-list"></ul>
+            </details>
+
+            <section id="view-nodes" class="view" hidden>
+                <div class="table-container"><table>
+                    <thead><tr><th>ID</th><th>X</th><th>Y</th><th>Fuente</th></tr></thead>
+                    <tbody id="nodes-table"></tbody>
+                </table></div>
+            </section>
+
+            <section id="view-edges" class="view" hidden>
+                <div class="table-container"><table>
+                    <thead><tr><th>ID interno</th><th>Desde</th><th>Hasta</th><th>Capacidad</th></tr></thead>
+                    <tbody id="edges-table"></tbody>
+                </table></div>
+            </section>
+
+            <section id="view-expansion" class="view" hidden>
+                <p class="muted">Todavía no se incorporan a la red; se conectarán en la fase de expansión.</p>
+                <div class="table-container"><table>
+                    <thead><tr><th>X</th><th>Y</th><th>Capacidad de conexión</th></tr></thead>
+                    <tbody id="new-nodes-table"></tbody>
+                </table></div>
+            </section>
+        </div>
+        <aside class="sidebar">
+            <section >
+                <h2>Instancia</h2>
+                <label class="field-label" for="instance-select">Caso de prueba</label>
+                <select id="instance-select">
+                    <option value="">Seleccionar...</option>
+                    <option value="FOS">FOS</option>
+                    <option value="HAN">HAN</option>
+                    <option value="NYT">NYT</option>
+                    <option value="PES">PES</option>
+                </select>
+                <label class="button" for="file-input">Cargar archivo TXT<input id="file-input" type="file" accept=".txt,text/plain" hidden></label>
+                <p id="file-name" class="muted">No se ha cargado un archivo</p>
+            </section>
+
+            <section >
+                <h2>Datos de la red</h2>
+                <dl class="details">
+                    <div><dt>Nodos</dt><dd id="node-count">—</dd></div>
+                    <div><dt>Tuberías</dt><dd id="edge-count">—</dd></div>
+                    <div><dt>Fuentes</dt><dd id="source-count">—</dd></div>
+                    <div><dt>Oficina actual</dt><dd id="office-value">—</dd></div>
+                    <div><dt>Oficina propuesta</dt><dd id="new-office-value">—</dd></div>
+                    <div><dt>Nodos de expansión</dt><dd id="new-nodes-value">—</dd></div>
+                    <div><dt>Grafo</dt><dd>No dirigido</dd></div>
+                </dl>
+            </section>
+
+            <section >
+                <h2>Visualización</h2>
+                <label class="check"><input id="show-node-ids" type="checkbox" checked> IDs de nodos</label>
+                <label class="check"><input id="show-capacities" type="checkbox"> Capacidades de tuberías</label>
+            </section>
+
+            <section >
+                <h2>Leyenda</h2>
+                <div class="legend">
+                    <span><i class="key node"></i>Nodo</span>
+                    <span><i class="key source"></i>Fuente de agua</span>
+                    <span><i class="key office"></i>Oficina actual</span>
+                    <span><i class="key proposed"></i>Oficina propuesta</span>
+                    <span><i class="key pipe"></i>Tubería</span>
+                </div>
+                <p class="muted legend-note">Si un nodo es fuente y oficina, se muestra como fuente.</p>
+            </section>
+        </aside>
+
+    </main>
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
