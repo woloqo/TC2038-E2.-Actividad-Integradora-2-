@@ -191,3 +191,13 @@ tbody tr:hover {
     height: 60vh;
   }
 }
+
+.route-sequence {
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+}
+
+#view-route h2 {
+    margin: 20px 0 12px;
+}

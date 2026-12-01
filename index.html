@@ -17,6 +17,7 @@
                 <button data-view="edges" aria-pressed="false">Tuberías</button>
                 <button data-view="expansion" aria-pressed="false">Expansión</button>
                 <button data-view="sectors" aria-pressed="false">Sectores</button>
+                <button data-view="route" aria-pressed="false">Muestreo</button>
             </nav>
             <p id="error-box" class="error-box" role="alert" hidden></p>
 
@@ -101,6 +102,39 @@
                 </table>
             </section>
 
+            <section id="view-route" class="view" hidden>
+                <h2>Ruta de muestreo</h2>
+
+                <dl class="details">
+                    <div><dt>Distancia Greedy</dt><dd id="route-greedy">—</dd></div>
+                    <div><dt>Distancia Hill Climbing</dt><dd id="route-local">—</dd></div>
+                    <div><dt>Distancia Simulated Annealing</dt><dd id="route-annealed">—</dd></div>
+                    <div><dt>Distancia final</dt><dd id="route-total">—</dd></div>
+                    <div><dt>Tuberías recorridas</dt><dd id="route-count">—</dd></div>
+                </dl>
+
+                <h2>Secuencia de visita</h2>
+                <p id="route-sequence" class="route-sequence">—</p>
+
+                <h2>Recorrido detallado</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Paso</th>
+                                <th>Tubería</th>
+                                <th>Desde</th>
+                                <th>Hasta</th>
+                                <th>Longitud</th>
+                                <th>Acumulado</th>
+                            </tr>
+                        </thead>
+                        <tbody id="route-table"></tbody>
+                    </table>
+                </div>
+            </section>
+
             <section id="view-expansion" class="view" hidden>
                 <p class="muted">Todavía no se incorporan a la red; se conectarán en la fase de expansión.</p>
                 <div class="table-container"><table>
@@ -148,6 +182,7 @@
                 <label class="check"><input id="show-farthest" type="checkbox">Nodos más lejanos</label>
                 <label class="check"><input id="show-flows" type="checkbox">Flujo de tuberías</label>
                 <label class="check"><input id="show-utilization" type="checkbox">Utilización de tuberías</label>
+                <label class="check"><input id="show-route" type="checkbox">Ruta de muestreo</label>
             </section>
 
             <section >

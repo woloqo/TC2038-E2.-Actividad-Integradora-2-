@@ -4,6 +4,7 @@ import { calculateLengths } from "./core/length.js";
 import { sectorize } from "./core/sector.js";
 import { findFarthestNodes } from "./core/farthest.js";
 import { calculateFlows } from "./core/flow.js";
+import { calculateRoute } from "./core/route.js";
 
 const state = {
     graph: null,
@@ -11,7 +12,8 @@ const state = {
     fileName: "",
     warnings: [],
     sectors: new Map(),
-    closedEdges: []
+    closedEdges: [],
+    route: null
 };
 
 const settings = {
@@ -22,6 +24,7 @@ const settings = {
     showFarthest: false,
     showFlows: false,
     showUtilization: false,
+    showRoute: false,
 };
 
 const elements = {
@@ -53,7 +56,15 @@ const elements = {
     showSectors: document.getElementById("show-sectors"),
     showFarthest: document.getElementById("show-farthest"),
     showFlows: document.getElementById("show-flows"),
-    showUtilization: document.getElementById("show-utilization"),    
+    showUtilization: document.getElementById("show-utilization"),
+    showRoute: document.getElementById("show-route"),
+    routeTable: document.getElementById("route-table"),
+    routeSequence: document.getElementById("route-sequence"),
+    routeTotal: document.getElementById("route-total"),
+    routeGreedy: document.getElementById("route-greedy"),
+    routeLocal: document.getElementById("route-local"),
+    routeAnnealed: document.getElementById("route-annealed"),
+    routeCount: document.getElementById("route-count"),    
 };
 
 let loadVersion = 0;
@@ -155,6 +166,36 @@ function updatePage() {
                 edge.length.toFixed(2)
             ];
         }));
+    const route = state.route;
+
+    elements.routeSequence.textContent = route
+        ? route.nodes.join(" → ")
+        : "No existe una ruta valida.";
+
+    elements.routeTotal.textContent =
+        route?.totalDistance.toFixed(2) ?? "—";
+
+    elements.routeGreedy.textContent =
+        route?.greedyDistance.toFixed(2) ?? "—";
+
+    elements.routeLocal.textContent =
+        route?.localDistance.toFixed(2) ?? "—";
+
+    elements.routeAnnealed.textContent =
+        route?.annealedDistance.toFixed(2) ?? "—";
+
+    elements.routeCount.textContent =
+        route?.steps.length ?? "—";
+
+    fillTable(elements.routeTable, (route?.steps ?? [])
+        .map((step, i) => [
+            i + 1,
+            step.edgeId,
+            step.from,
+            step.to,
+            step.length.toFixed(2),
+            step.accumulated.toFixed(2)
+        ]));
 }
 
 function updateChart() {
@@ -169,7 +210,7 @@ function updateChart() {
     elements.canvas.hidden = false;
 
     try {
-        state.chart = renderNetwork(elements.canvas, state.graph, settings, state.sectors);
+        state.chart = renderNetwork(elements.canvas, state.graph, settings, state.sectors, state.route);
     } catch (error) {
         elements.canvas.hidden = true;
         elements.emptyState.hidden = false;
@@ -183,11 +224,20 @@ function loadGraph(text, fileName) {
     const { sectors, closedEdges } = sectorize(graph);
     findFarthestNodes(graph, sectors);
     calculateFlows(graph, sectors);
+
+    let route = null;
+
+    try {
+        route = calculateRoute(graph);
+    } catch (error) {
+        warnings.push(`Ruta de muestreo: ${error.message}`);
+    }
     state.graph = graph;
     state.warnings = warnings;
     state.fileName = fileName;
     state.sectors = sectors;
     state.closedEdges = closedEdges;
+    state.route = route;
     updatePage();
     updateChart();
 }
@@ -254,8 +304,18 @@ elements.showFarthest.addEventListener("change", event => {
     if (state.graph) updateChart();
 });
 
+elements.showFlows.addEventListener("change", event => {
+    settings.showFlows = event.target.checked;
+    state.chart?.update("none");
+});
+
 elements.showUtilization.addEventListener("change", event => {
     settings.showUtilization = event.target.checked;
+    state.chart?.update("none");
+});
+
+elements.showRoute.addEventListener("change", event => {
+    settings.showRoute = event.target.checked;
     state.chart?.update("none");
 });
 

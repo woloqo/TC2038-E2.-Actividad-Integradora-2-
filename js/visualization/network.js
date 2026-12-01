@@ -43,8 +43,13 @@ function parallelEdges(graph) {
     return [...groups.values()];
 }
 
-function networkPlugin(graph, settings) {
+function networkPlugin(graph, settings, route) {
     const groups = parallelEdges(graph);
+    const routeVisits = new Map();
+
+    for (const id of route?.edges ?? []) {
+        routeVisits.set(id, (routeVisits.get(id) ?? 0) + 1);
+    }
 
     return {
         id: "pipes",
@@ -106,24 +111,55 @@ function networkPlugin(graph, settings) {
                     const utilization = edge.capacity > 0 ? Math.abs(edge.flow) / edge.capacity : 0;
                     ctx.lineWidth = settings.showUtilization && !edge.closed ? 1.7 + 10 * utilization : 1.7;
 
+                    if (settings.showRoute && route) {
+                        const visits = routeVisits.get(edge.id) ?? 0;
+
+                        ctx.strokeStyle = visits > 0 ? "#1d4ed8" : "#e2e8f0";
+                        ctx.lineWidth = visits > 0 ? 3 : 1;
+                        ctx.setLineDash([]);
+
+                    }
+
                     ctx.stroke();
                     ctx.setLineDash([]);
 
-                    if (settings.showCapacities || settings.showLengths || settings.showFlows) {
+                    if (settings.showCapacities || settings.showLengths || settings.showFlows ||
+                        (settings.showRoute && routeVisits.has(edge.id))) {
                         const labels = [];
 
                         if (settings.showCapacities) labels.push(`C: ${edge.capacity}`);
                         if (settings.showLengths) labels.push(`L: ${edge.length.toFixed(2)}`);
                         if (settings.showFlows) labels.push(`F: ${Math.abs(edge.flow).toFixed(2)}/${edge.capacity}`);
 
-                        const label = labels.join(" | ");
-                        const width = ctx.measureText(label).width + 8;
+                        if (settings.showRoute && routeVisits.has(edge.id)) {
+                            labels.push(`R: ${routeVisits.get(edge.id)}x`);
 
-                        ctx.fillStyle = "white";
-                        ctx.fillRect(labelX - width / 2, labelY - 8, width, 16);
+                            if (!settings.showLengths) {
+                                labels.push(`L: ${edge.length.toFixed(2)}`);
+                            }
+                        }
 
-                        ctx.fillStyle = "#475569";
-                        ctx.fillText(label, labelX, labelY);
+                        if (labels.length > 0) {
+                            const label = labels.join(" | ");
+
+                            ctx.save();
+
+                            ctx.font = "500 12px sans-serif";
+                            ctx.textAlign = "center";
+                            ctx.textBaseline = "middle";
+
+                            const width = ctx.measureText(label).width + 12;
+
+                            ctx.fillStyle = "rgba(255, 255, 255, 0.96)";
+                            ctx.beginPath();
+                            ctx.roundRect(labelX - width / 2, labelY - 10, width, 20, 4);
+                            ctx.fill();
+
+                            ctx.fillStyle = "#1e293b";
+                            ctx.fillText(label, labelX, labelY);
+
+                            ctx.restore();
+                        }
                     }
                 }
             }
@@ -152,7 +188,7 @@ function networkPlugin(graph, settings) {
     };
 }
 
-export function renderNetwork(canvas, graph, settings, sectors) {
+export function renderNetwork(canvas, graph, settings, sectors, route) {
     if (typeof Chart === "undefined") {
         throw new Error("Chart.js no está disponible. Comprueba tu conexión a internet.");
     }
@@ -185,7 +221,7 @@ export function renderNetwork(canvas, graph, settings, sectors) {
                 )
             }]
         },
-        plugins: [networkPlugin(graph, settings)],
+        plugins: [networkPlugin(graph, settings, route)],
         options: {
             responsive: true,
             maintainAspectRatio: false,
