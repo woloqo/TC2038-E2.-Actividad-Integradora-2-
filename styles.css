@@ -179,17 +179,59 @@ tbody tr:hover {
   background: #f5f5f5;
 }
 
-@media (max-width: 720px) {
-  .layout {
-    grid-template-columns: 1fr;
-  }
-  .sidebar {
-    border: none;
-    border-top: 1px solid #ddd;
-  }
-  .chart-container {
-    height: 60vh;
-  }
+@media (min-width: 721px) {
+    body {
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .header {
+        flex-shrink: 0;
+    }
+
+    .layout {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .sidebar {
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .content {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+
+    .tabs {
+        flex-shrink: 0;
+    }
+
+    .view {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+    }
+
+    #view-graph {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+
+    .chart-container {
+        flex: 1;
+        height: auto;
+        min-height: 0;
+    }
 }
 
 .route-sequence {
@@ -231,5 +273,38 @@ tbody tr:hover {
 
 select:disabled {
     opacity: .55;
+    cursor: not-allowed;
+}
+
+.export-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.export-buttons .field-label {
+    margin: 10px 0 2px;
+}
+
+.export-buttons button {
+    width: 100%;
+    padding: 9px 12px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 5px;
+    color: #334155;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.export-buttons button:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+}
+
+.export-buttons button:disabled {
+    opacity: .45;
     cursor: not-allowed;
 }

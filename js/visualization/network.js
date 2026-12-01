@@ -6,7 +6,7 @@ const colors = {
     pipe: "#94a3b8"
 };
 
-function sectorColor(id) {
+export function sectorColor(id) {
     if (id === null) return "#999";
 
     const hue = ((id * 137.508) % 360 + 360) % 360;
@@ -24,6 +24,7 @@ function nodeColor(node, graph, settings) {
 }
 
 function nodeShape(node, graph) {
+    if (node.isSource) return "triangle";
     if (node.isNew) return "rect";
     if (node.id === graph.office) return "rectRounded";
     if (node.id === graph.newOffice) return "rectRot";
@@ -196,7 +197,7 @@ function networkPlugin(graph, settings, route) {
     };
 }
 
-export function renderNetwork(canvas, graph, settings, sectors, route) {
+export function renderNetwork(canvas, graph, settings, sectors, route, options = {}) {
     if (typeof Chart === "undefined") {
         throw new Error("Chart.js no está disponible. Comprueba tu conexión a internet.");
     }
@@ -234,7 +235,8 @@ export function renderNetwork(canvas, graph, settings, sectors, route) {
         },
         plugins: [networkPlugin(graph, settings, route)],
         options: {
-            responsive: true,
+            responsive: options.responsive ?? true,
+            devicePixelRatio: options.devicePixelRatio ?? window.devicePixelRatio,
             maintainAspectRatio: false,
             animation: false,
             layout: { padding: 18 },

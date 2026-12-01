@@ -8,6 +8,8 @@ import { calculateRoute } from "./core/route.js";
 import { expandNetwork } from "./core/expansion.js";
 import { rankOffices } from "./core/office.js";
 import { floyd } from "./core/floyd.js";
+import { generateReport, downloadFile } from "./core/report.js";
+import { exportNetwork } from "./visualization/export.js";
 
 const state = {
     graph: null,
@@ -78,6 +80,9 @@ const elements = {
     officeComparisonTable: document.getElementById("office-comparison-table"),
     officeCandidatesTable: document.getElementById("office-candidates-table"),
     officeVerdict: document.getElementById("office-verdict"),
+    exportBefore: document.getElementById("export-before"),
+    exportAfter: document.getElementById("export-after"),
+    exportImages: document.querySelectorAll("[data-export-image]"),
 };
 
 let loadVersion = 0;
@@ -272,6 +277,7 @@ function loadGraph(text, fileName) {
     elements.networkPhase.disabled = !after;
 
     usePhase("antes");
+    updateExportButtons();
 }
 
 function analyzeGraph(graph) {
@@ -417,6 +423,47 @@ function updateExpansionPage() {
     }
 }
 
+function instanceName() {
+    return state.fileName.replace(/\.txt$/i, "");
+}
+
+function exportReport(phase) {
+    const snapshot = phase === "antes"
+        ? state.before
+        : state.after;
+
+    if (!snapshot) return;
+
+    const name = instanceName();
+
+    const report = generateReport(
+        snapshot,
+        state.officeComparisons[phase],
+        state.additions,
+        name,
+        phase
+    );
+
+    downloadFile(report, `${name}_${phase}.txt`);
+}
+
+function updateExportButtons() {
+    elements.exportBefore.disabled = !state.before;
+    elements.exportAfter.disabled = !state.after;
+
+    for (const button of elements.exportImages) {
+        const mode = button.dataset.exportImage;
+
+        if (mode === "expansion") {
+            button.disabled = !state.after;
+        } else if (mode === "muestreo") {
+            button.disabled = !state.before?.route;
+        } else {
+            button.disabled = !state.before;
+        }
+    }
+}
+
 elements.fileInput.addEventListener("change", async event => {
     const file = event.target.files[0];
     if (!file) return;
@@ -497,6 +544,32 @@ elements.showRoute.addEventListener("change", event => {
 elements.networkPhase.addEventListener("change", event => {
     usePhase(event.target.value);
 });
+
+elements.exportBefore.addEventListener("click", () => {
+    exportReport("antes");
+});
+
+elements.exportAfter.addEventListener("click", () => {
+    exportReport("despues");
+});
+
+for (const button of elements.exportImages) {
+    button.addEventListener("click", async () => {
+        const mode = button.dataset.exportImage;
+
+        const snapshot = mode === "expansion"
+            ? state.after
+            : state.before;
+
+        clearError();
+
+        try {
+            await exportNetwork(snapshot, instanceName(), mode);
+        } catch (error) {
+            showError(`Error de exportación: ${error.message}`);
+        }
+    });
+}
 
 const tabs = document.querySelectorAll(".tabs button");
 
