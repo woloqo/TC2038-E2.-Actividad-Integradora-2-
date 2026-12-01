@@ -2,6 +2,7 @@ import { parseGraph } from "./core/parser.js";
 import { renderNetwork } from "./visualization/network.js";
 import { calculateLengths } from "./core/length.js";
 import { sectorize } from "./core/sector.js";
+import { findFarthestNodes } from "./core/farthest.js";
 
 const state = {
     graph: null,
@@ -16,7 +17,8 @@ const settings = {
     showNodeIds: true,
     showCapacities: false,
     showLengths: false,
-    showSectors: false
+    showSectors: false,
+    showFarthest: false
 };
 
 const elements = {
@@ -45,7 +47,8 @@ const elements = {
     closedEdgesTable: document.getElementById("closed-edges-table"),
     sectorCount: document.getElementById("sector-count"),
     closedCount: document.getElementById("closed-count"),
-    showSectors: document.getElementById("show-sectors")
+    showSectors: document.getElementById("show-sectors"),
+    showFarthest: document.getElementById("show-farthest"),
 };
 
 let loadVersion = 0;
@@ -126,7 +129,9 @@ function updatePage() {
         .map(sector => [
             sector.source,
             sector.nodes.length,
-            sector.nodes.join(", ")
+            sector.nodes.join(", "),
+            sector.farthestNode,
+            sector.maxDistance.toFixed(2)
         ]));
 
     fillTable(elements.closedEdgesTable, state.closedEdges
@@ -154,7 +159,7 @@ function updateChart() {
     elements.canvas.hidden = false;
 
     try {
-        state.chart = renderNetwork(elements.canvas, state.graph, settings);
+        state.chart = renderNetwork(elements.canvas, state.graph, settings, state.sectors);
     } catch (error) {
         elements.canvas.hidden = true;
         elements.emptyState.hidden = false;
@@ -166,6 +171,7 @@ function loadGraph(text, fileName) {
     const { graph, warnings } = parseGraph(text);
     calculateLengths(graph);
     const { sectors, closedEdges } = sectorize(graph);
+    findFarthestNodes(graph, sectors);
     state.graph = graph;
     state.warnings = warnings;
     state.fileName = fileName;
@@ -227,6 +233,12 @@ elements.showLengths.addEventListener("change", event => {
 
 elements.showSectors.addEventListener("change", event => {
     settings.showSectors = event.target.checked;
+
+    if (state.graph) updateChart();
+});
+
+elements.showFarthest.addEventListener("change", event => {
+    settings.showFarthest = event.target.checked;
 
     if (state.graph) updateChart();
 });

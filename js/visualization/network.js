@@ -148,12 +148,16 @@ function networkPlugin(graph, settings) {
     };
 }
 
-export function renderNetwork(canvas, graph, settings) {
+export function renderNetwork(canvas, graph, settings, sectors) {
     if (typeof Chart === "undefined") {
         throw new Error("Chart.js no está disponible. Comprueba tu conexión a internet.");
     }
 
     const nodes = [...graph.nodes.values()];
+
+    const farthestNodes = new Set(
+        [...sectors.values()].map(sector => sector.farthestNode)
+    );
 
     return new Chart(canvas, {
         type: "scatter",
@@ -167,8 +171,14 @@ export function renderNetwork(canvas, graph, settings) {
                     node.isSource || node.id === graph.office || node.id === graph.newOffice ? 8 : 5
                 ),
                 pointHoverRadius: 10,
-                pointBorderColor: "#fff",
-                pointBorderWidth: 1.4
+                pointBorderColor: nodes.map(node =>
+                    settings.showFarthest && farthestNodes.has(node.id)
+                        ? "#dc2626" : "#fff"
+                ),
+                pointBorderWidth: nodes.map(node =>
+                    settings.showFarthest && farthestNodes.has(node.id)
+                        ? 3 : 1.4
+                )
             }]
         },
         plugins: [networkPlugin(graph, settings)],
@@ -205,6 +215,14 @@ export function renderNetwork(canvas, graph, settings) {
                             ];
                             if (node.id === graph.office) lines.push("Oficina actual");
                             if (node.id === graph.newOffice) lines.push("Oficina propuesta");
+                            if (node.sector !== null) {
+                                lines.push(`Sector: ${node.sector}`);
+                                lines.push(`Distancia a fuente: ${node.distanceToSource.toFixed(2)}`);
+                            }
+
+                            if (farthestNodes.has(node.id)) {
+                                lines.push("Nodo más lejano del sector");
+                            }
                             return lines;
                         }
                     }
