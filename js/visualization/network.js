@@ -16,6 +16,7 @@ function sectorColor(id) {
 
 function nodeColor(node, graph, settings) {
     if (settings.showSectors) return sectorColor(node.sector);
+    if (node.isNew) return "#0f766e";
     if (node.isSource) return colors.source;
     if (node.id === graph.office) return colors.office;
     if (node.id === graph.newOffice) return colors.newOffice;
@@ -23,6 +24,7 @@ function nodeColor(node, graph, settings) {
 }
 
 function nodeShape(node, graph) {
+    if (node.isNew) return "rect";
     if (node.id === graph.office) return "rectRounded";
     if (node.id === graph.newOffice) return "rectRot";
     return "circle";
@@ -110,6 +112,12 @@ function networkPlugin(graph, settings, route) {
 
                     const utilization = edge.capacity > 0 ? Math.abs(edge.flow) / edge.capacity : 0;
                     ctx.lineWidth = settings.showUtilization && !edge.closed ? 1.7 + 10 * utilization : 1.7;
+
+                    if (edge.isNew) {
+                        ctx.strokeStyle = "#0f766e";
+                        ctx.lineWidth = 2.8;
+                        ctx.setLineDash([6, 4]);
+                    }
 
                     if (settings.showRoute && route) {
                         const visits = routeVisits.get(edge.id) ?? 0;
@@ -208,7 +216,10 @@ export function renderNetwork(canvas, graph, settings, sectors, route) {
                 pointBackgroundColor: nodes.map(node => nodeColor(node, graph, settings)),
                 pointStyle: nodes.map(node => nodeShape(node, graph)),
                 pointRadius: nodes.map(node =>
-                    node.isSource || node.id === graph.office || node.id === graph.newOffice ? 8 : 5
+                    node.isNew ||
+                    node.isSource ||
+                    node.id === graph.office ||
+                    node.id === graph.newOffice ? 8 : 5
                 ),
                 pointHoverRadius: 10,
                 pointBorderColor: nodes.map(node =>
@@ -253,6 +264,7 @@ export function renderNetwork(canvas, graph, settings, sectors, route) {
                                 `Y: ${node.y}`,
                                 `Fuente: ${node.isSource ? "Sí" : "No"}`
                             ];
+                            if (node.isNew) lines.push("Nodo de expansión");
                             if (node.id === graph.office) lines.push("Oficina actual");
                             if (node.id === graph.newOffice) lines.push("Oficina propuesta");
                             if (node.sector !== null) {

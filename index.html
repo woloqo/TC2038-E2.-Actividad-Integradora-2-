@@ -136,11 +136,79 @@
             </section>
 
             <section id="view-expansion" class="view" hidden>
-                <p class="muted">Todavía no se incorporan a la red; se conectarán en la fase de expansión.</p>
-                <div class="table-container"><table>
-                    <thead><tr><th>X</th><th>Y</th><th>Capacidad de conexión</th></tr></thead>
-                    <tbody id="new-nodes-table"></tbody>
-                </table></div>
+                <h2>Nuevas conexiones</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nodo nuevo</th>
+                                <th>Conectado a</th>
+                                <th>Tubería</th>
+                                <th>Capacidad</th>
+                                <th>Longitud</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expansion-table"></tbody>
+                    </table>
+                </div>
+
+                <h2>Comparación de oficinas</h2>
+
+                <p class="muted">
+                    Criterio: minimizar la suma de distancias mínimas
+                    hacia todos los nodos de la red.
+                </p>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Red</th>
+                                <th>Oficina</th>
+                                <th>Nodo</th>
+                                <th>Suma de distancias</th>
+                                <th>Posición</th>
+                                <th>Ruta de muestreo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="office-comparison-table"></tbody>
+                    </table>
+                </div>
+
+                <p id="office-verdict"></p>
+
+                <h2>Ranking de ubicaciones</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Posición</th>
+                                <th>Nodo</th>
+                                <th>Suma de distancias</th>
+                                <th>Distancia promedio</th>
+                                <th>Distancia máxima</th>
+                            </tr>
+                        </thead>
+                        <tbody id="office-candidates-table"></tbody>
+                    </table>
+                </div>
+
+                <h2>Nodos pendientes de expansión</h2>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>X</th>
+                                <th>Y</th>
+                                <th>Capacidad de conexión</th>
+                            </tr>
+                        </thead>
+                        <tbody id="new-nodes-table"></tbody>
+                    </table>
+                </div>
             </section>
         </div>
         <aside class="sidebar">
@@ -156,6 +224,14 @@
                 </select>
                 <label class="button" for="file-input">Cargar archivo TXT<input id="file-input" type="file" accept=".txt,text/plain" hidden></label>
                 <p id="file-name" class="muted">No se ha cargado un archivo</p>
+                <label class="field-label" for="network-phase">
+                    Estado de la red
+                </label>
+
+                <select id="network-phase" disabled>
+                    <option value="antes">Antes de la expansión</option>
+                    <option value="despues">Después de la expansión</option>
+                </select>
             </section>
 
             <section >
@@ -193,6 +269,8 @@
                     <span><i class="key office"></i>Oficina actual</span>
                     <span><i class="key proposed"></i>Oficina propuesta</span>
                     <span><i class="key pipe"></i>Tubería</span>
+                    <span><i class="key new-node"></i>Nodo nuevo</span>
+                    <span><i class="key new-pipe"></i>Tubería nueva</span>
                 </div>
                 <p class="muted legend-note">Si un nodo es fuente y oficina, se muestra como fuente.</p>
             </section>

@@ -5,6 +5,9 @@ import { sectorize } from "./core/sector.js";
 import { findFarthestNodes } from "./core/farthest.js";
 import { calculateFlows } from "./core/flow.js";
 import { calculateRoute } from "./core/route.js";
+import { expandNetwork } from "./core/expansion.js";
+import { rankOffices } from "./core/office.js";
+import { floyd } from "./core/floyd.js";
 
 const state = {
     graph: null,
@@ -13,7 +16,12 @@ const state = {
     warnings: [],
     sectors: new Map(),
     closedEdges: [],
-    route: null
+    route: null,
+    before: null,
+    after: null,
+    additions: [],
+    officeComparisons: null,
+    phase: "antes",
 };
 
 const settings = {
@@ -64,7 +72,12 @@ const elements = {
     routeGreedy: document.getElementById("route-greedy"),
     routeLocal: document.getElementById("route-local"),
     routeAnnealed: document.getElementById("route-annealed"),
-    routeCount: document.getElementById("route-count"),    
+    routeCount: document.getElementById("route-count"),
+    networkPhase: document.getElementById("network-phase"),
+    expansionTable: document.getElementById("expansion-table"),
+    officeComparisonTable: document.getElementById("office-comparison-table"),
+    officeCandidatesTable: document.getElementById("office-candidates-table"),
+    officeVerdict: document.getElementById("office-verdict"),
 };
 
 let loadVersion = 0;
@@ -196,6 +209,8 @@ function updatePage() {
             step.length.toFixed(2),
             step.accumulated.toFixed(2)
         ]));
+
+    updateExpansionPage();
 }
 
 function updateChart() {
@@ -220,26 +235,186 @@ function updateChart() {
 
 function loadGraph(text, fileName) {
     const { graph, warnings } = parseGraph(text);
+
+    const before = analyzeGraph(graph);
+
+    let after = null;
+    let additions = [];
+
+    try {
+        const expanded = expandNetwork(graph);
+        after = analyzeGraph(expanded.graph);
+        additions = expanded.additions;
+    } catch (error) {
+        warnings.push(`Expansión: ${error.message}`);
+    }
+
+    if (before.routeError) {
+        warnings.push(`Ruta original: ${before.routeError}`);
+    }
+
+    if (after?.routeError) {
+        warnings.push(`Ruta expandida: ${after.routeError}`);
+    }
+
+    state.before = before;
+    state.after = after;
+    state.additions = additions;
+
+    state.officeComparisons = {
+        antes: evaluateOffices(before),
+        despues: after ? evaluateOffices(after) : null
+    };
+
+    state.warnings = warnings;
+    state.fileName = fileName;
+
+    elements.networkPhase.disabled = !after;
+
+    usePhase("antes");
+}
+
+function analyzeGraph(graph) {
     calculateLengths(graph);
+
     const { sectors, closedEdges } = sectorize(graph);
+
     findFarthestNodes(graph, sectors);
     calculateFlows(graph, sectors);
 
+    const paths = floyd(graph);
+
     let route = null;
+    let routeError = null;
 
     try {
-        route = calculateRoute(graph);
+        route = calculateRoute(graph, graph.office, paths);
     } catch (error) {
-        warnings.push(`Ruta de muestreo: ${error.message}`);
+        routeError = error.message;
     }
-    state.graph = graph;
-    state.warnings = warnings;
-    state.fileName = fileName;
-    state.sectors = sectors;
-    state.closedEdges = closedEdges;
-    state.route = route;
+
+    return {
+        graph,
+        sectors,
+        closedEdges,
+        paths,
+        route,
+        routeError
+    };
+}
+
+function evaluateOffices(snapshot) {
+    const { graph, paths } = snapshot;
+    const offices = rankOffices(graph, paths);
+    const routes = new Map();
+
+    for (const office of [
+        offices.current,
+        offices.proposed,
+        offices.best
+    ]) {
+        if (!office || routes.has(office.id)) continue;
+
+        try {
+            const route = office.id === graph.office
+                ? snapshot.route
+                : calculateRoute(graph, office.id, paths);
+
+            routes.set(office.id, route);
+        } catch {
+            routes.set(office.id, null);
+        }
+    }
+
+    return { ...offices, routes };
+}
+
+function usePhase(phase) {
+    const snapshot = phase === "despues"
+        ? state.after
+        : state.before;
+
+    if (!snapshot) return;
+
+    state.phase = phase;
+    state.graph = snapshot.graph;
+    state.sectors = snapshot.sectors;
+    state.closedEdges = snapshot.closedEdges;
+    state.route = snapshot.route;
+
+    elements.networkPhase.value = phase;
+
     updatePage();
     updateChart();
+}
+
+function updateExpansionPage() {
+    fillTable(elements.expansionTable, state.additions.map(item => [
+        item.nodeId,
+        item.connectedTo,
+        item.edgeId,
+        item.capacity,
+        item.length.toFixed(2)
+    ]));
+
+    const rows = [];
+
+    for (const phase of ["antes", "despues"]) {
+        const data = state.officeComparisons?.[phase];
+
+        if (!data) continue;
+
+        for (const [label, office] of [
+            ["Actual", data.current],
+            ["Propuesta", data.proposed],
+            ["Mejor ubicación", data.best]
+        ]) {
+            if (!office) continue;
+
+            const route = data.routes.get(office.id);
+
+            rows.push([
+                phase,
+                label,
+                office.id,
+                office.total.toFixed(2),
+                office.rank,
+                route?.totalDistance.toFixed(2) ?? "—"
+            ]);
+        }
+    }
+
+    fillTable(elements.officeComparisonTable, rows);
+
+    const selected = state.officeComparisons?.[state.phase];
+
+    fillTable(elements.officeCandidatesTable,
+        (selected?.ranking ?? []).map(office => [
+            office.rank,
+            office.id,
+            office.total.toFixed(2),
+            office.mean.toFixed(2),
+            office.farthest.toFixed(2)
+        ])
+    );
+
+    if (!selected?.best) {
+        elements.officeVerdict.textContent =
+            "No existe una oficina que alcance toda la red.";
+        return;
+    }
+
+    const { best, proposed } = selected;
+
+    elements.officeVerdict.textContent =
+        `La mejor ubicación es el nodo ${best.id}.`;
+
+    if (proposed) {
+        elements.officeVerdict.textContent +=
+            proposed.total === best.total
+                ? " La oficina propuesta es óptima según este criterio."
+                : ` La oficina propuesta ocupa la posición ${proposed.rank}.`;
+    }
 }
 
 elements.fileInput.addEventListener("change", async event => {
@@ -317,6 +492,10 @@ elements.showUtilization.addEventListener("change", event => {
 elements.showRoute.addEventListener("change", event => {
     settings.showRoute = event.target.checked;
     state.chart?.update("none");
+});
+
+elements.networkPhase.addEventListener("change", event => {
+    usePhase(event.target.value);
 });
 
 const tabs = document.querySelectorAll(".tabs button");
